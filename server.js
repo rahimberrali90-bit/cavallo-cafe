@@ -9,15 +9,21 @@ app.use(express.static(__dirname));
 const DB_FILE = path.join(__dirname, 'database.json');
 
 const CAFE = {
-  name: 'CAVALLO CAFE',
-  location: 'أمام الجامعة',
-  stampsRequired: 6,
-  reward: 'قهوة أو مشروب مجاني',
-  latitude: 36.804671,
-  longitude: 5.768015,
-  geofenceRadius: 150,
-  geofenceMessage: 'واش حبيبي اك رايح للكور !؟\nجووز ادي قهوتك ☕️\nوالمرة الجاية خليها علينا 😉'
+  name: process.env.CAFE_NAME || 'CAVALLO CAFE',
+  location: process.env.CAFE_LOCATION || 'أمام الجامعة',
+  stampsRequired: Number(process.env.STAMPS_REQUIRED) || 6,
+  reward: process.env.CAFE_REWARD || 'قهوة أو مشروب مجاني',
+  latitude: Number(process.env.CAFE_LAT) || 36.804671,
+  longitude: Number(process.env.CAFE_LNG) || 5.768015,
+  geofenceRadius: Number(process.env.GEOFENCE_METERS) || 150,
+  geofenceMessage:
+    process.env.PROXIMITY_PHRASE ||
+    'واش حبيبي اك رايح للكور !؟\nجووز ادي قهوتك ☕️\nوالمرة الجاية خليها علينا 😉'
 };
+
+const DEFAULT_LOOPY_CARD_URL = 'https://loyalty.is/f2hklw';
+const LOOPY_CARD_URL = process.env.LOOPY_CARD_URL || DEFAULT_LOOPY_CARD_URL;
+const LOOPY_CARD_ID = process.env.LOOPY_CARD_ID || 'f2hklw';
 
 function loadPasses() {
   const map = new Map();
@@ -26,10 +32,21 @@ function loadPasses() {
       const raw = fs.readFileSync(DB_FILE, 'utf8');
       const list = JSON.parse(raw || '[]');
       for (const item of list) {
-        map.set(item.id, item);
+        if (item && item.id) {
+          map.set(String(item.id).toUpperCase(), {
+            ...item,
+            id: String(item.id).toUpperCase(),
+            stamps: Number(item.stamps) || 0,
+            stampsRequired: Number(item.stampsRequired) || CAFE.stampsRequired,
+            rewardReady: Boolean(item.rewardReady)
+          });
+        }
       }
-    } catch (e) {}
+    } catch (e) {
+      console.error('Error reading database.json:', e.message);
+    }
   }
+
   if (!map.has('CAV-1048')) {
     map.set('CAV-1048', {
       id: 'CAV-1048',
@@ -41,6 +58,7 @@ function loadPasses() {
     });
     savePasses(map);
   }
+
   return map;
 }
 
@@ -57,23 +75,31 @@ function generateUniquePassId(map) {
   return id;
 }
 
+function buildWalletPassUrl(baseUrl, pass) {
+  const cleanUrl = (baseUrl || DEFAULT_LOOPY_CARD_URL).trim();
+  const sep = cleanUrl.includes('?') ? '&' : '?';
+  return `${cleanUrl}${sep}passId=${encodeURIComponent(pass.id)}&stamps=${encodeURIComponent(pass.stamps)}`;
+}
+
 const passes = loadPasses();
 
 app.get('/api/pass/:id', (req, res) => {
-  const pass = passes.get(req.params.id.toUpperCase());
+  const pass = passes.get(String(req.params.id || '').toUpperCase());
   if (!pass) return res.status(404).json({ error: 'البطاقة غير موجودة' });
   res.json({ cafe: CAFE, pass });
 });
 
 app.post('/api/pass/join', (req, res) => {
   const { existingId, customerName } = req.body || {};
-  if (existingId && passes.has(existingId.toUpperCase())) {
-    return res.json({ cafe: CAFE, pass: passes.get(existingId.toUpperCase()) });
+  const normalizedExisting = existingId ? String(existingId).trim().toUpperCase() : '';
+  if (normalizedExisting && passes.has(normalizedExisting)) {
+    return res.json({ cafe: CAFE, pass: passes.get(normalizedExisting) });
   }
+
   const id = generateUniquePassId(passes);
   const newPass = {
     id,
-    customerName: (customerName && customerName.trim()) || 'زبون CAVALLO',
+    customerName: (customerName && String(customerName).trim()) || 'زبون CAVALLO',
     phone: '',
     stamps: 0,
     stampsRequired: CAFE.stampsRequired,
@@ -89,8 +115,8 @@ app.post('/api/pass/create', (req, res) => {
   const id = generateUniquePassId(passes);
   const newPass = {
     id,
-    customerName: (customerName && customerName.trim()) || 'زبون جديد',
-    phone: (phone && phone.trim()) || '',
+    customerName: (customerName && String(customerName).trim()) || 'زبون جديد',
+    phone: (phone && String(phone).trim()) || '',
     stamps: 0,
     stampsRequired: CAFE.stampsRequired,
     rewardReady: false
@@ -101,22 +127,24 @@ app.post('/api/pass/create', (req, res) => {
 });
 
 app.post('/api/pass/:id/name', (req, res) => {
-  const pass = passes.get(req.params.id.toUpperCase());
+  const pass = passes.get(String(req.params.id || '').toUpperCase());
   if (!pass) return res.status(404).json({ error: 'البطاقة غير موجودة' });
+
   const { customerName } = req.body || {};
-  if (customerName && customerName.trim()) {
-    pass.customerName = customerName.trim();
+  if (customerName && String(customerName).trim()) {
+    pass.customerName = String(customerName).trim();
     savePasses(passes);
   }
   res.json({ cafe: CAFE, pass });
 });
 
 app.post('/api/pass/:id/stamp', (req, res) => {
-  const pass = passes.get(req.params.id.toUpperCase());
+  const pass = passes.get(String(req.params.id || '').toUpperCase());
   if (!pass) return res.status(404).json({ error: 'البطاقة غير موجودة' });
   if (pass.rewardReady) {
     return res.status(400).json({ error: 'المكافأة جاهزة للاستبدال، اضغط استبدال أولاً.' });
   }
+
   pass.stamps += 1;
   if (pass.stamps >= CAFE.stampsRequired) {
     pass.stamps = CAFE.stampsRequired;
@@ -127,52 +155,99 @@ app.post('/api/pass/:id/stamp', (req, res) => {
 });
 
 app.post('/api/pass/:id/redeem', (req, res) => {
-  const pass = passes.get(req.params.id.toUpperCase());
+  const pass = passes.get(String(req.params.id || '').toUpperCase());
   if (!pass) return res.status(404).json({ error: 'البطاقة غير موجودة' });
   if (!pass.rewardReady) {
     return res.status(400).json({ error: 'لم تكتمل 6 أختام بعد.' });
   }
+
   pass.stamps = 0;
   pass.rewardReady = false;
   savePasses(passes);
   res.json({ cafe: CAFE, pass });
 });
 
-// مسار تحضيري لبطاقة Apple Wallet (.pkpass) — يتطلب شهادة توقيع Apple PassKit للإصدار الفعلي
-app.get('/api/wallet/apple/:id', (req, res) => {
-  const pass = passes.get(req.params.id.toUpperCase());
+async function handleWalletRequest(req, res, platform) {
+  const pass = passes.get(String(req.params.id || '').toUpperCase());
   if (!pass) return res.status(404).json({ error: 'البطاقة غير موجودة' });
-  res.status(501).json({
-    wallet: 'apple',
-    readyForSigning: false,
-    message: 'يتطلب إصدار ملف .pkpass الحقيقي شهادة مطور Apple و Pass Type ID على الخادم.',
-    pass,
-    geofence: {
-      latitude: CAFE.latitude,
-      longitude: CAFE.longitude,
-      radiusMeters: CAFE.geofenceRadius,
-      relevantText: CAFE.geofenceMessage
-    }
-  });
-});
 
-// مسار تحضيري لبطاقة Google Wallet — يتطلب إعداد Issuer ID و Google Wallet API للإصدار الفعلي
-app.get('/api/wallet/google/:id', (req, res) => {
-  const pass = passes.get(req.params.id.toUpperCase());
-  if (!pass) return res.status(404).json({ error: 'البطاقة غير موجودة' });
-  res.status(501).json({
-    wallet: 'google',
-    readyForSigning: false,
-    message: 'يتطلب إصدار بطاقة Google Wallet ربط حساب وواجهة Google Wallet API على الخادم.',
-    pass,
-    geofence: {
-      latitude: CAFE.latitude,
-      longitude: CAFE.longitude,
-      radiusMeters: CAFE.geofenceRadius,
-      relevantText: CAFE.geofenceMessage
+  const configuredBaseUrl =
+    platform === 'apple'
+      ? process.env.LOOPY_APPLE_PASS_URL || LOOPY_CARD_URL
+      : process.env.LOOPY_GOOGLE_PASS_URL || LOOPY_CARD_URL;
+
+  const passUrl = buildWalletPassUrl(configuredBaseUrl, pass);
+  const geofence = {
+    latitude: CAFE.latitude,
+    longitude: CAFE.longitude,
+    radiusMeters: CAFE.geofenceRadius,
+    relevantText: CAFE.geofenceMessage
+  };
+
+  if (req.query.redirect === '1' || req.query.redirect === 'true') {
+    return res.redirect(302, passUrl);
+  }
+
+  const apiUrl = process.env.WALLET_PROVIDER_API_URL;
+  const apiKey = process.env.WALLET_PROVIDER_API_KEY;
+
+  if (apiUrl && apiKey) {
+    try {
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          platform,
+          provider: 'loopy-loyalty',
+          cardId: LOOPY_CARD_ID,
+          passUrl,
+          cafe: CAFE,
+          pass,
+          geofence
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      return res.status(response.ok ? 200 : response.status).json({
+        wallet: platform,
+        provider: 'loopy-loyalty',
+        cardId: LOOPY_CARD_ID,
+        configured: true,
+        passUrl,
+        providerResponse: data,
+        pass,
+        geofence
+      });
+    } catch (err) {
+      return res.json({
+        wallet: platform,
+        provider: 'loopy-loyalty',
+        cardId: LOOPY_CARD_ID,
+        configured: true,
+        passUrl,
+        warning: 'تعذر الاتصال بواجهة API الخارجية حالياً، تم إرجاع رابط البطاقة المباشر.',
+        details: err.message,
+        pass,
+        geofence
+      });
     }
+  }
+
+  return res.json({
+    wallet: platform,
+    provider: 'loopy-loyalty',
+    cardId: LOOPY_CARD_ID,
+    configured: Boolean(configuredBaseUrl),
+    passUrl,
+    pass,
+    geofence
   });
-});
+}
+
+app.get('/api/wallet/apple/:id', (req, res) => handleWalletRequest(req, res, 'apple'));
+app.get('/api/wallet/google/:id', (req, res) => handleWalletRequest(req, res, 'google'));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
