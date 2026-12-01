@@ -1,0 +1,58 @@
+[
+  {
+    "id": "CAV-1048",
+    "customerName": "زبون الجامعة",
+    "phone": "",
+    "stamps": 0,
+    "stampsRequired": 6,
+    "rewardReady": false
+  },
+  {
+    "id": "CAV-1912",
+    "customerName": "chaker",
+    "phone": "00000000000000",
+    "stamps": 0,
+    "stampsRequired": 6,
+    "rewardReady": false
+  },
+  {
+    "id": "CAV-2100",
+    "customerName": "زبون جديد",
+    "phone": "",
+    "stamps": 0,
+    "stampsRequired": 6,
+    "rewardReady": false
+  },
+  {
+    "id": "CAV-3377",
+    "customerName": "r",
+    "phone": "",
+    "stamps": 0,
+    "stampsRequired": 6,
+    "rewardReady": false
+  },
+  {
+    "id": "CAV-3485",
+    "customerName": "زبون جديد",
+    "phone": "",
+    "stamps": 0,
+    "stampsRequired": 6,
+    "rewardReady": false
+  },
+  {
+    "id": "CAV-5815",
+    "customerName": "rahim",
+    "phone": "000000000000",
+    "stamps": 0,
+    "stampsRequired": 6,
+    "rewardReady": false
+  },
+  {
+    "id": "CAV-6113",
+    "customerName": "rahim2",
+    "phone": "",
+    "stamps": 0,
+    "stampsRequired": 6,
+    "rewardReady": false
+  }
+]

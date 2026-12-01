@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAVALLO CAFE - بطاقة الولاء</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: #0d0d0d;
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 16px;
+    }
+    .card, .box {
+      width: 100%;
+      max-width: 400px;
+      background: linear-gradient(165deg, #1b1b1b 0%, #101010 100%);
+      border: 2px solid #f27920;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 14px 32px rgba(242, 121, 32, 0.16);
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand img {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      background: #ffffff;
+      object-fit: contain;
+      padding: 5px;
+    }
+    .brand h1 { margin: 0; font-size: 20px; }
+    .brand small { color: #f27920; font-size: 12px; }
+    .counter-pill {
+      background: #f27920;
+      color: #111111;
+      font-weight: bold;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    .customer-line {
+      font-size: 13px;
+      color: #e5e5e5;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .stamps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      direction: ltr;
+      margin: 14px 0;
+    }
+    .slot {
+      height: 68px;
+      border-radius: 16px;
+      border: 2px dashed #555555;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: bold;
+      color: #888888;
+      background: #141414;
+      transition: 0.25s ease;
+    }
+    .slot.filled {
+      background: #f27920;
+      border: 2px solid #ff9d52;
+      color: #111111;
+    }
+    .geo-box {
+      border: 1.5px solid #f27920;
+      background: rgba(242, 121, 32, 0.08);
+      border-radius: 14px;
+      padding: 11px;
+      text-align: center;
+      font-size: 13px;
+      color: #fff3e8;
+      margin-bottom: 12px;
+    }
+    .status-note {
+      text-align: center;
+      font-size: 13px;
+      color: #cccccc;
+      margin-bottom: 12px;
+    }
+    .qr-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #ffffff;
+      color: #111111;
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .qr-section span {
+      font-size: 12px;
+      margin-top: 8px;
+      font-weight: bold;
+    }
+    .controls, .form-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    input {
+      flex: 1;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid #3a3a3a;
+      background: #161616;
+      color: #ffffff;
+      font-size: 13px;
+    }
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-add { background: #f27920; color: #111111; }
+    .btn-redeem { background: #262626; color: #aaaaaa; }
+    .btn-redeem.ready { background: #22c55e; color: #111111; }
+    .btn-create { background: #ffffff; color: #111111; }
+    .btn-scan { background: #2563eb; color: #ffffff; }
+    .btn-stop { background: #dc2626; color: #ffffff; }
+    .box h3 { margin: 0 0 8px 0; font-size: 15px; color: #f27920; }
+    #qr-reader {
+      width: 100%;
+      margin-top: 10px;
+      border-radius: 12px;
+      overflow: hidden;
+      display: none;
+    }
+    .scan-status {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 8px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="top-bar">
+      <div class="brand">
+        <img id="cafeLogo" src="logo.jpg" alt="CAVALLO CAFE Logo" />
+        <div>
+          <h1>CAVALLO CAFE</h1>
+          <small>أمام الجامعة</small>
+        </div>
+      </div>
+      <div class="counter-pill" id="counterPill">0 / 6</div>
+    </div>
+
+    <div class="customer-line">
+      <span id="customerLabel">الزبون: زبون الجامعة</span>
+      <span id="passIdBadge">CAV-1048</span>
+    </div>
+
+    <div class="stamps-grid" id="stampsGrid"></div>
+    <div class="status-note" id="statusNote"></div>
+    <div class="geo-box" id="geoBox">قريب من CAVALLO قدام الجامعة؟ مرّ علينا وكمّل أختامك</div>
+
+    <div class="qr-section">
+      <div id="qrcode"></div>
+      <span id="passCodeText">رمز البطاقة: CAV-1048</span>
+    </div>
+
+    <div class="controls">
+      <button class="btn-add" onclick="addStamp()">+ إضافة ختم (كاشير)</button>
+      <button class="btn-redeem" id="redeemBtn" onclick="redeemReward()">استبدال المكافأة</button>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>ماسح QR الكاشير</h3>
+    <div class="form-row">
+      <button class="btn-scan" onclick="startScanner()">تشغيل الكاميرا للمسح</button>
+      <button class="btn-stop" onclick="stopScanner()">إيقاف الكاميرا</button>
+    </div>
+    <div id="qr-reader"></div>
+    <div class="scan-status" id="scanStatus">وجّه الكاميرا نحو رمز QR الخاص ببطاقة الزبون</div>
+  </div>
+
+  <div class="box">
+    <h3>إصدار بطاقة جديدة لزبون / فتح بطاقة برقمها</h3>
+    <div class="form-row">
+      <input id="custName" type="text" placeholder="اسم الزبون (مثال: أمين)" />
+      <input id="custPhone" type="text" placeholder="رقم الهاتف (اختياري)" />
+    </div>
+    <div class="form-row">
+      <button class="btn-create" onclick="createPass()">إنشاء بطاقة جديدة</button>
+    </div>
+    <div class="form-row">
+      <input id="lookupId" type="text" placeholder="أدخل رمز البطاقة مثل CAV-1048" />
+      <button class="btn-add" onclick="openById()">فتح البطاقة</button>
+    </div>
+  </div>
+
+  <script>
+   const urlParams = new URLSearchParams(window.location.search);
+let activePassId = urlParams.get('pass') || localStorage.getItem('cavallo_pass_id') || 'CAV-1048';
+    let html5QrCode = null;
+    let isScanning = false;
+
+    const logoImg = document.getElementById('cafeLogo');
+    const logoCandidates = ['logo.jpg', 'logo.png', 'logo.jpeg', 'IMG_5535.jpeg', 'IMG_5535.jpg'];
+    let logoIndex = 0;
+    logoImg.onerror = () => {
+      logoIndex++;
+      if (logoIndex < logoCandidates.length) {
+        logoImg.src = logoCandidates[logoIndex];
+      } else {
+        logoImg.style.display = 'none';
+      }
+    };
+
+    function renderQR(passId) {
+      const container = document.getElementById('qrcode');
+      container.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(container, {
+          text: `CAVALLO:${passId}`,
+          width: 105,
+          height: 105
+        });
+      }
+      document.getElementById('passCodeText').textContent = `رمز البطاقة: ${passId}`;
+    }
+
+    async function loadPass(id = activePassId) {
+      const res = await fetch(`/api/pass/${encodeURIComponent(id)}`);
+      const data = await res.json();
+      if (data.error) {
+        if (id !== 'CAV-1048') return loadPass('CAV-1048');
+        return alert(data.error);
+      }
+      activePassId = data.pass.id;
+      localStorage.setItem('cavallo_pass_id', activePassId);
+      updateUI(data.pass, data.cafe);
+    }
+
+    function updateUI(pass, cafe) {
+      document.getElementById('counterPill').textContent = `${pass.stamps} / ${pass.stampsRequired}`;
+      document.getElementById('customerLabel').textContent = `الزبون: ${pass.customerName}`;
+      document.getElementById('passIdBadge').textContent = pass.id;
+
+      const grid = document.getElementById('stampsGrid');
+      grid.innerHTML = '';
+      for (let i = 1; i <= pass.stampsRequired; i++) {
+        const el = document.createElement('div');
+        el.className = 'slot' + (i <= pass.stamps ? ' filled' : '');
+        el.textContent = i <= pass.stamps ? '☕' : i;
+        grid.appendChild(el);
+      }
+
+      if (cafe && cafe.geofenceMessage) {
+        document.getElementById('geoBox').textContent = cafe.geofenceMessage;
+      }
+
+      const note = document.getElementById('statusNote');
+      const redeemBtn = document.getElementById('redeemBtn');
+      if (pass.rewardReady) {
+        note.textContent = '🎉 اكتملت 6 أختام! قهوتك المجانية جاهزة الآن';
+        redeemBtn.classList.add('ready');
+      } else {
+        const rem = pass.stampsRequired - pass.stamps;
+        note.textContent = `متبقي ${rem} للحصول على قهوة مجانية`;
+        redeemBtn.classList.remove('ready');
+      }
+
+      renderQR(pass.id);
+    }
+
+    async function addStamp() {
+      const res = await fetch(`/api/pass/${encodeURIComponent(activePassId)}/stamp`, { method: 'POST' });
+      const data = await res.json();
+      if (data.error) return alert(data.error);
+      updateUI(data.pass, data.cafe);
+    }
+
+    async function redeemReward() {
+      const res = await fetch(`/api/pass/${encodeURIComponent(activePassId)}/redeem`, { method: 'POST' });
+      const data = await res.json();
+      if (data.error) return alert(data.error);
+      updateUI(data.pass, data.cafe);
+    }
+
+    async function createPass() {
+      const customerName = document.getElementById('custName').value;
+      const phone = document.getElementById('custPhone').value;
+      const res = await fetch('/api/pass/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customerName, phone })
+      });
+      const data = await res.json();
+      if (data.error) return alert(data.error);
+      activePassId = data.pass.id;
+      localStorage.setItem('cavallo_pass_id', activePassId);
+      document.getElementById('custName').value = '';
+      document.getElementById('custPhone').value = '';
+      updateUI(data.pass, data.cafe);
+    }
+
+    function openById() {
+      const val = document.getElementById('lookupId').value.trim();
+      if (!val) return;
+      loadPass(val);
+    }
+
+    async function startScanner() {
+      if (isScanning) return;
+      const readerEl = document.getElementById('qr-reader');
+      const statusEl = document.getElementById('scanStatus');
+      readerEl.style.display = 'block';
+      statusEl.textContent = 'جاري تشغيل الكاميرا...';
+
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode('qr-reader');
+      }
+
+      try {
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 200, height: 200 } },
+          async (decodedText) => {
+            const rawId = decodedText.startsWith('CAVALLO:')
+              ? decodedText.replace('CAVALLO:', '').trim()
+              : decodedText.trim();
+            statusEl.textContent = `تم مسح الرمز: ${rawId}`;
+            await stopScanner();
+            await loadPass(rawId);
+          },
+          () => {}
+        );
+        isScanning = true;
+        statusEl.textContent = 'الكاميرا تعمل — قرّب رمز QR من العدسة';
+      } catch (err) {
+        statusEl.textContent = 'تعذر تشغيل الكاميرا (تأكد من منح صلاحية الكاميرا أو استخدام اتصال HTTPS / localhost).';
+      }
+    }
+
+    async function stopScanner() {
+      const readerEl = document.getElementById('qr-reader');
+      const statusEl = document.getElementById('scanStatus');
+      if (html5QrCode && isScanning) {
+        try {
+          await html5QrCode.stop();
+          await html5QrCode.clear();
+        } catch (e) {}
+      }
+      isScanning = false;
+      readerEl.style.display = 'none';
+      statusEl.textContent = 'تم إيقاف الكاميرا';
+    }
+
+    loadPass();
+  </script>
+</body>
+</html>
