@@ -60,11 +60,12 @@
       font-size: 13px;
     }
     .customer-line {
-      font-size: 13px;
+      font-size: 14px;
       color: #e5e5e5;
       margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
+      align-items: center;
     }
     .stamps-grid {
       display: grid;
@@ -116,10 +117,10 @@
       background: #ffffff;
       color: #111111;
       border-radius: 16px;
-      padding: 12px;
+      padding: 14px;
     }
     .qr-section span {
-      font-size: 12px;
+      font-size: 13px;
       margin-top: 8px;
       font-weight: bold;
     }
@@ -166,6 +167,7 @@
       margin-top: 8px;
       text-align: center;
     }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -199,13 +201,21 @@
       <span id="passCodeText">رمز البطاقة: CAV-1048</span>
     </div>
 
-    <div class="controls">
+    <!-- يظهر للزبون ليكتب اسمه على بطاقته -->
+    <div class="form-row" id="customerNameBox">
+      <input id="selfNameInput" type="text" placeholder="اكتب اسمك ليظهر على بطاقتك..." />
+      <button class="btn-add" style="flex: 0.5;" onclick="saveCustomerName()">حفظ الاسم</button>
+    </div>
+
+    <!-- أزرار الكاشير -->
+    <div class="controls cashier-only">
       <button class="btn-add" onclick="addStamp()">+ إضافة ختم (كاشير)</button>
       <button class="btn-redeem" id="redeemBtn" onclick="redeemReward()">استبدال المكافأة</button>
     </div>
   </div>
 
-  <div class="box">
+  <!-- لوحة الكاشير (تختفي تلقائياً عند دخول الزبون من QR الكاونتر) -->
+  <div class="box cashier-only">
     <h3>ماسح QR الكاشير</h3>
     <div class="form-row">
       <button class="btn-scan" onclick="startScanner()">تشغيل الكاميرا للمسح</button>
@@ -215,8 +225,8 @@
     <div class="scan-status" id="scanStatus">وجّه الكاميرا نحو رمز QR الخاص ببطاقة الزبون</div>
   </div>
 
-  <div class="box">
-    <h3>إصدار بطاقة جديدة لزبون / فتح بطاقة برقمها</h3>
+  <div class="box cashier-only">
+    <h3>إصدار بطاقة جديدة / فتح بطاقة برقمها</h3>
     <div class="form-row">
       <input id="custName" type="text" placeholder="اسم الزبون (مثال: أمين)" />
       <input id="custPhone" type="text" placeholder="رقم الهاتف (اختياري)" />
@@ -232,14 +242,20 @@
 
   <script>
     const urlParams = new URLSearchParams(window.location.search);
+    const isCustomerJoin = urlParams.get('join') === '1';
     let activePassId = urlParams.get('pass') || localStorage.getItem('cavallo_pass_id') || 'CAV-1048';
     let html5QrCode = null;
     let isScanning = false;
 
-    const CAFE_LAT = 36.804671; // غيّرها إلى إحداثية Latitude الفعلية لموقع المقهى
-    const CAFE_LNG =5.768015;  // غيّرها إلى إحداثية Longitude الفعلية لموقع المقهى
+    const CAFE_LAT = 36.804671;
+    const CAFE_LNG = 5.768015;
     const GEOFENCE_METERS = 150;
     const PROXIMITY_PHRASE = 'واش حبيبي اك رايح للكور !؟\nجووز ادي قهوتك ☕️\nوالمرة الجاية خليها علينا 😉';
+
+    // إخفاء أدوات الكاشير عندما يفتح الزبون الرابط عبر QR الكاونتر (?join=1)
+    if (isCustomerJoin) {
+      document.querySelectorAll('.cashier-only').forEach((el) => el.classList.add('hidden'));
+    }
 
     const logoImg = document.getElementById('cafeLogo');
     const logoCandidates = ['logo.jpg', 'logo.png', 'logo.jpeg', 'IMG_5535.jpeg', 'IMG_5535.jpg'];
@@ -260,14 +276,14 @@
       if (typeof QRCode !== 'undefined') {
         new QRCode(container, {
           text: `CAVALLO:${passId}`,
-          width: 105,
-          height: 105
+          width: 115,
+          height: 115
         });
       }
       document.getElementById('passCodeText').textContent = `رمز البطاقة: ${passId}`;
     }
 
-    function updateUI(pass, cafe) {
+    function updateUI(pass) {
       document.getElementById('counterPill').textContent = `${pass.stamps} / ${pass.stampsRequired}`;
       document.getElementById('customerLabel').textContent = `الزبون: ${pass.customerName}`;
       document.getElementById('passIdBadge').textContent = pass.id;
@@ -285,14 +301,33 @@
       const redeemBtn = document.getElementById('redeemBtn');
       if (pass.rewardReady) {
         note.textContent = '🎉 اكتملت 6 أختام! قهوتك المجانية جاهزة الآن';
-        redeemBtn.classList.add('ready');
+        if (redeemBtn) redeemBtn.classList.add('ready');
       } else {
         const rem = pass.stampsRequired - pass.stamps;
         note.textContent = `متبقي ${rem} للحصول على قهوة مجانية`;
-        redeemBtn.classList.remove('ready');
+        if (redeemBtn) redeemBtn.classList.remove('ready');
       }
 
       renderQR(pass.id);
+    }
+
+    async function initApp() {
+      if (isCustomerJoin && !urlParams.get('pass')) {
+        const savedId = localStorage.getItem('cavallo_pass_id');
+        const res = await fetch('/api/pass/join', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ existingId: savedId })
+        });
+        const data = await res.json();
+        if (data.pass) {
+          activePassId = data.pass.id;
+          localStorage.setItem('cavallo_pass_id', activePassId);
+          updateUI(data.pass);
+          return;
+        }
+      }
+      await loadPass(activePassId);
     }
 
     async function loadPass(id = activePassId) {
@@ -304,21 +339,37 @@
       }
       activePassId = data.pass.id;
       localStorage.setItem('cavallo_pass_id', activePassId);
-      updateUI(data.pass, data.cafe);
+      updateUI(data.pass);
+    }
+
+    async function saveCustomerName() {
+      const nameInput = document.getElementById('selfNameInput');
+      const customerName = nameInput.value.trim();
+      if (!customerName) return;
+      const res = await fetch(`/api/pass/${encodeURIComponent(activePassId)}/name`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customerName })
+      });
+      const data = await res.json();
+      if (data.pass) {
+        nameInput.value = '';
+        updateUI(data.pass);
+      }
     }
 
     async function addStamp() {
       const res = await fetch(`/api/pass/${encodeURIComponent(activePassId)}/stamp`, { method: 'POST' });
       const data = await res.json();
       if (data.error) return alert(data.error);
-      updateUI(data.pass, data.cafe);
+      updateUI(data.pass);
     }
 
     async function redeemReward() {
       const res = await fetch(`/api/pass/${encodeURIComponent(activePassId)}/redeem`, { method: 'POST' });
       const data = await res.json();
       if (data.error) return alert(data.error);
-      updateUI(data.pass, data.cafe);
+      updateUI(data.pass);
     }
 
     async function createPass() {
@@ -335,7 +386,7 @@
       localStorage.setItem('cavallo_pass_id', activePassId);
       document.getElementById('custName').value = '';
       document.getElementById('custPhone').value = '';
-      updateUI(data.pass, data.cafe);
+      updateUI(data.pass);
     }
 
     function openById() {
@@ -372,7 +423,7 @@
         isScanning = true;
         statusEl.textContent = 'الكاميرا تعمل — قرّب رمز QR من العدسة';
       } catch (err) {
-        statusEl.textContent = 'تعذر تشغيل الكاميرا (تأكد من منح صلاحية الكاميرا أو استخدام اتصال HTTPS / localhost).';
+        statusEl.textContent = 'تعذر تشغيل الكاميرا (تأكد من منح صلاحية الكاميرا).';
       }
     }
 
@@ -428,7 +479,7 @@
       );
     }
 
-    loadPass();
+    initApp();
     checkGeofence();
   </script>
 </body>
