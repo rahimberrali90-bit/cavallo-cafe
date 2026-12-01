@@ -187,8 +187,9 @@
 
     <div class="stamps-grid" id="stampsGrid"></div>
     <div class="status-note" id="statusNote"></div>
-    <div class="geo-box" id="geoBox">قريب من CAVALLO قدام الجامعة؟ مرّ علينا وكمّل أختامك</div>
-
+<div class="geo-box" id="geoBox" style="white-space: pre-line;">واش حبيبي اك رايح للكور !؟
+جووز ادي قهوتك ☕️
+والمرة الجاية خليها علينا 😉</div>
     <div class="qr-section">
       <div id="qrcode"></div>
       <span id="passCodeText">رمز البطاقة: CAV-1048</span>
@@ -282,9 +283,93 @@ let activePassId = urlParams.get('pass') || localStorage.getItem('cavallo_pass_i
         grid.appendChild(el);
       }
 
-      if (cafe && cafe.geofenceMessage) {
-        document.getElementById('geoBox').textContent = cafe.geofenceMessage;
+const CAFE_LAT = 36.4200; // ضع إحداثية Latitude الفعلية لموقع المقهى
+const CAFE_LNG = 6.2600;  // ضع إحداثية Longitude الفعلية لموقع المقهى
+const GEOFENCE_METERS = 150;
+const PROXIMITY_PHRASE = 'واش حبيبي اك رايح للكور !؟\nجووز ادي قهوتك ☕️\nوالمرة الجاية خليها علينا 😉';
+
+function getDistanceMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (v) => (v * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function checkGeofence() {
+  const geoBox = document.getElementById('geoBox');
+  geoBox.style.whiteSpace = 'pre-line';
+
+  if (!navigator.geolocation) {
+    geoBox.textContent = PROXIMITY_PHRASE;
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const dist = Math.round(
+        getDistanceMeters(pos.coords.latitude, pos.coords.longitude, CAFE_LAT, CAFE_LNG)
+      );
+      if (dist <= GEOFENCE_METERS) {
+        geoBox.textContent = `📍 (${dist} م)\n${PROXIMITY_PHRASE}`;
+      } else {
+        geoBox.textContent = `${PROXIMITY_PHRASE}\n(المسافة الحالية: ${dist} متر)`;
       }
+    },
+    () => {
+      geoBox.textContent = PROXIMITY_PHRASE;
+    }
+  );
+}
+
+checkGeofence();const CAFE_LAT = 36.4200; // ضع إحداثية Latitude الفعلية لموقع المقهى
+const CAFE_LNG = 6.2600;  // ضع إحداثية Longitude الفعلية لموقع المقهى
+const GEOFENCE_METERS = 150;
+const PROXIMITY_PHRASE = 'واش حبيبي اك رايح للكور !؟\nجووز ادي قهوتك ☕️\nوالمرة الجاية خليها علينا 😉';
+
+function getDistanceMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (v) => (v * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function checkGeofence() {
+  const geoBox = document.getElementById('geoBox');
+  geoBox.style.whiteSpace = 'pre-line';
+
+  if (!navigator.geolocation) {
+    geoBox.textContent = PROXIMITY_PHRASE;
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const dist = Math.round(
+        getDistanceMeters(pos.coords.latitude, pos.coords.longitude, CAFE_LAT, CAFE_LNG)
+      );
+      if (dist <= GEOFENCE_METERS) {
+        geoBox.textContent = `📍 (${dist} م)\n${PROXIMITY_PHRASE}`;
+      } else {
+        geoBox.textContent = `${PROXIMITY_PHRASE}\n(المسافة الحالية: ${dist} متر)`;
+      }
+    },
+    () => {
+      geoBox.textContent = PROXIMITY_PHRASE;
+    }
+  );
+}
+
+checkGeofence();}
 
       const note = document.getElementById('statusNote');
       const redeemBtn = document.getElementById('redeemBtn');
@@ -384,6 +469,51 @@ let activePassId = urlParams.get('pass') || localStorage.getItem('cavallo_pass_i
     }
 
     loadPass();
+const CAFE_LAT = 36.4200; // غيّرها إلى إحداثية Latitude الفعلية لموقع CAVALLO CAFE أمام الجامعة
+const CAFE_LNG = 6.2600;  // غيّرها إلى إحداثية Longitude الفعلية لموقع CAVALLO CAFE أمام الجامعة
+const GEOFENCE_METERS = 150;
+const PROXIMITY_PHRASE = 'واش حبيبي اك رايح للكور !؟\nجووز ادي قهوتك ☕️\nوالمرة الجاية خليها علينا 😉';
+
+function getDistanceMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (v) => (v * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function checkGeofence() {
+  const geoBox = document.getElementById('geoBox');
+  if (!geoBox) return;
+  geoBox.style.whiteSpace = 'pre-line';
+
+  if (!navigator.geolocation) {
+    geoBox.textContent = PROXIMITY_PHRASE;
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const dist = Math.round(
+        getDistanceMeters(pos.coords.latitude, pos.coords.longitude, CAFE_LAT, CAFE_LNG)
+      );
+      if (dist <= GEOFENCE_METERS) {
+        geoBox.textContent = `📍 (${dist} م)\n${PROXIMITY_PHRASE}`;
+      } else {
+        geoBox.textContent = `${PROXIMITY_PHRASE}\n(المسافة الحالية: ${dist} متر)`;
+      }
+    },
+    () => {
+      geoBox.textContent = PROXIMITY_PHRASE;
+    }
+  );
+}
+
+checkGeofence();
   </script>
 </body>
 </html>
